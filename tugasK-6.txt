@@ -1,0 +1,44 @@
+$ cat /etc/os-release | tee 01-os.txt
+$ uname -a | tee -a 01-os.txt
+$ hostnamectl | tee -a 01-os.txt
+$ lsmod | head -15 | tee 02-arsitektur.txt
+$ ps -ef --forest | head -25 | tee -a 02-arsitektur.txt
+$ systemctl list-units --type=service --state=running --no-pager | head -15 | tee -a 02-arsitektur.txt
+$ ps -p 1 -o pid,ppid,user,args | tee -a 02-arsitektur.txt
+$ pstree -p | head -25 | tee -a 02-arsitektur.txt
+$ ls /lib/modules/$(uname -r)/kernel/net/bluetooth | head -5 | tee -a 02-arsitektur.txt
+
+$ sudo groupadd kasir
+$ sudo useradd -m -s /bin/bash -G kasir kasir1
+$ sudo useradd -m -s /bin/bash -G kasir kasir2
+$ sudo useradd -m -s /bin/bash tamu
+$ sudo mkdir -p /var/lib/pos-mini
+$ sudo chown root:kasir /var/lib/pos-mini && sudo chmod 2770 /var/lib/pos-mini
+$ sudo touch /var/lib/pos-mini/penjualan.csv
+$ sudo chown root:kasir /var/lib/pos-mini/penjualan.csv && sudo chmod 660 /var/lib/pos-mini/penjualan.csv
+$ sudo truncate -s 0 /var/lib/pos-mini/penjualan.csv
+$ sudo -u kasir1 pos-catat "Kopi Gula Aren" 2 8000
+$ sudo -u kasir2 pos-catat "Original Matcha" 1 12000
+$ sudo -u kasir1 pos-catat "Black Coffee" 1 5000
+$ sudo -u tamu pos-catat "Black Coffee" 1 5000   # ditolak
+
+$ ls -ld /var/lib/pos-mini | tee 03-keamanan.txt
+$ id kasir1 | tee -a 03-keamanan.txt
+$ sudo ls -l /var/lib/pos-mini | tee -a 03-keamanan.txt
+$ sudo cat /var/lib/pos-mini/penjualan.csv | tee -a 03-keamanan.txt
+$ sudo cat /var/lib/pos-mini/penjualan.csv | awk -F, '{t[$2]+=$4*$5; n[$2]++} END{for(k in t) print k, n[k]" transaksi, total Rp"t[k]}' | tee -a 03-keamanan.txt
+
+$ free -h | tee 04-sumberdaya.txt
+$ ps aux --sort=-%mem | head -8 | tee -a 04-sumberdaya.txt
+$ sudo systemd-run --unit=pos-uji -p MemoryMax=100M -p MemorySwapMax=0 /usr/bin/stress-ng --vm 1 --vm-bytes 200M --vm-keep --timeout 40s
+$ systemctl show pos-uji -p MemoryMax -p MemorySwapMax -p MemoryCurrent -p ActiveState | tee -a 04-sumberdaya.txt
+$ sudo journalctl -u pos-uji --no-pager | tail -20 | tee -a 04-sumberdaya.txt
+
+$ apt list --upgradable 2>/dev/null | wc -l | tee 05-pembaruan.txt
+$ ubuntu-security-status | tee -a 05-pembaruan.txt
+$ cat /etc/apt/apt.conf.d/20auto-upgrades | tee -a 05-pembaruan.txt
+$ sudo ufw status verbose | tee -a 05-pembaruan.txt
+$ sudo ss -tulpn | head -15 | tee -a 05-pembaruan.txt
+
+$ cd ~ && tar czf tugas-k6.tar.gz tugas-k6
+$ sudo userdel -r kasir1; sudo userdel -r kasir2; sudo userdel -r tamu
